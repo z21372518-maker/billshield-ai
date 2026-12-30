@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BillShield AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f7fb;
+  color: #172536;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #12345a;
+  color: white;
+  padding: 28px 18px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+header p {
+  color: #dbe9f7;
+}
+
+.container {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 0 15px;
+}
+
+.card {
+  background: white;
+  border: 1px solid #dce5ee;
+  border-radius: 15px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.04);
+}
+
+h2 {
+  color: #12345a;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 14px 0 7px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccd7e2;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+button {
+  background: #12345a;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 13px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+button.secondary {
+  background: #e8eff7;
+  color: #12345a;
+}
+
+button.green {
+  background: #17633d;
+}
+
+#preview {
+  display: none;
+  max-width: 100%;
+  max-height: 250px;
+  margin-top: 12px;
+  border-radius: 10px;
+}
+
+.warning {
+  background: #fff6e5;
+  border: 1px solid #ead6a9;
+  padding: 13px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+#status {
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+#results {
+  display: none;
+}
+
+.output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f8fafc;
+  border: 1px solid #dce5ee;
+  border-radius: 10px;
+  padding: 16px;
+  line-height: 1.7;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #667788;
+  font-size: 13px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🛡 BillShield AI</h1>
+  <p>Medical Bill Auditor & Negotiator</p>
+  <p>Spot billing questions and prepare a dispute letter.</p>
+</header>
+
+<div class="container">
+
+  <div class="warning">
+    <b>Privacy Notice:</b>
+    This demonstration is for fictional or fully
+    de-identified test documents only.
+    Do not upload real patient bills or personal
+    medical information. This prototype is not
+    HIPAA-compliant.
+  </div>
+
+  <section class="card">
+
+    <h2>1. Upload Your Medical Bill</h2>
+
+    <label>Hospital Name</label>
+
+    <input
+      id="hospital"
+      type="text"
+      maxlength="120"
+      placeholder="Example Community Hospital"
+    >
+
+    <label>Upload Bill Image</label>
+
+    <input
+      id="billImage"
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+    >
+
+    <img id="preview" alt="Bill preview">
+
+    <label>Or Paste Bill Text</label>
+
+    <textarea
+      id="billText"
+      maxlength="20000"
+      placeholder="Paste your fictional or de-identified bill items here..."
+    ></textarea>
+
+    <p style="font-size:13px;color:#667788">
+      Supported image formats: PNG, JPG and WEBP.
+      Maximum image size: 5 MB.
+    </p>
+
+    <button class="secondary" onclick="loadSample()">
+      Load Sample Bill
+    </button>
+
+    <button id="analyzeBtn" onclick="analyzeBill()">
+      Analyze Bill With AI
+    </button>
+
+    <div id="status" role="status"></div>
+
+  </section>
+
+  <section class="card" id="results">
+
+    <h2>2. AI Bill Analysis</h2>
+
+    <div id="analysis" class="output"></div>
+
+    <h2 style="margin-top:25px">
+      3. Personalized Dispute Letter
+    </h2>
+
+    <div id="letter" class="output"></div>
+
+    <button class="green" onclick="copyLetter()">
+      Copy Dispute Letter
+    </button>
+
+  </section>
+
+</div>
+
+<footer>
+  BillShield AI © 2026
+  <br>
+  Educational prototype. Verify all AI findings independently.
+</footer>
+
+<script>
+
+let selectedFile = null;
+
+const imageInput = document.getElementById("billImage");
+
+imageInput.addEventListener("change", function() {
+
+  const file = this.files[0];
+
+  selectedFile = file || null;
+
+  if (!file) return;
+
+  const allowed = [
+    "image/png",
+    "image/jpeg",
+    "image/webp"
+  ];
+
+  if (!allowed.includes(file.type) ||
+      file.size > 5 * 1024 * 1024) {
+
+    alert("Choose PNG, JPG or WEBP up to 5 MB.");
+
+    this.value = "";
+    selectedFile = null;
+
+    return;
+  }
+
+  const preview = document.getElementById("preview");
+
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+
+});
+
+
+function loadSample() {
+
+  document.getElementById("hospital").value =
+    "Example Community Hospital";
+
+  document.getElementById("billText").value =
+`Emergency Department Fee — $2,500
+CBC Blood Test — $180
+CBC Blood Test — $180
+Acetaminophen Tablet — $85
+Other Services — $1,255`;
+
+  imageInput.value = "";
+  selectedFile = null;
+
+  document.getElementById("preview").style.display = "none";
+}
+
+
+async function analyzeBill() {
+
+  const billText =
+    document.getElementById("billText").value.trim();
+
+  if (!billText && !selectedFile) {
+
+    alert("Please upload a test image or paste bill text.");
+
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append(
+    "hospital",
+    document.getElementById("hospital").value
+  );
+
+  formData.append("billText", billText);
+
+  if (selectedFile) {
+    formData.append("billImage", selectedFile);
+  }
+
+  const button = document.getElementById("analyzeBtn");
+
+  button.disabled = true;
+
+  document.getElementById("status").textContent =
+    "AI is analyzing your test bill. Please wait...";
+
+  document.getElementById("results").style.display = "none";
+
+  try {
+
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Analysis failed");
+    }
+
+    document.getElementById("analysis").textContent =
+      result.analysis;
+
+    document.getElementById("letter").textContent =
+      result.letter;
+
+    document.getElementById("results").style.display = "block";
+
+    document.getElementById("status").textContent =
+      "Analysis completed. Please verify all findings.";
+
+    document.getElementById("results").scrollIntoView({
+      behavior: "smooth"
+    });
+
+  } catch (error) {
+
+    document.getElementById("status").textContent =
+      "Error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+}
+
+
+async function copyLetter() {
+
+  const letter =
+    document.getElementById("letter").textContent;
+
+  try {
+
+    await navigator.clipboard.writeText(letter);
+
+    alert("Letter copied successfully!");
+
+  } catch {
+
+    alert("Please select and copy the letter manually.");
+
+  }
+
+}
+
+</script>
+
+</body>
+</html>
